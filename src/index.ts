@@ -65,7 +65,7 @@ export default function florence({
 		on_dedicated_page
 	});
 
-	let head_observer = new MutationObserver(() => {
+	const head_observer = new MutationObserver(() => {
 		if (!document.head) return;
 
 		const split = window.location.pathname.split('/');
@@ -90,7 +90,7 @@ export default function florence({
 		childList: true
 	});
 
-	let pre_observer = new MutationObserver((mutations) => {
+	const pre_observer = new MutationObserver((mutations) => {
 		if (abort_loading) {
 			pre_observer.disconnect();
 			return;
@@ -121,6 +121,8 @@ export default function florence({
 			} else if (document.body.classList.contains('namespace--user_now')) {
 				on_dedicated_page?.('now');
 			}
+
+			pre_observer.disconnect();
 		}
 	});
 
