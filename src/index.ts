@@ -66,7 +66,13 @@ export default function florence({
 	});
 
 	const head_observer = new MutationObserver(() => {
-		if (!document.head) return;
+		on_head();
+
+		head_observer.disconnect();
+	});
+
+	function on_head() {
+		if (!document.head) return false;
 
 		const split = window.location.pathname.split('/');
 		const length = split.length - 1;
@@ -83,12 +89,14 @@ export default function florence({
 		document.documentElement.classList.add('florence-supports-loading');
 		if (on_head_load) on_head_load();
 
-		head_observer.disconnect();
-	});
+		return true;
+	}
 
-	head_observer.observe(document.documentElement, {
-		childList: true
-	});
+	if (!on_head()) {
+		head_observer.observe(document.documentElement, {
+			childList: true
+		});
+	}
 
 	const pre_observer = new MutationObserver((mutations) => {
 		if (abort_loading) {
