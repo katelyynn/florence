@@ -167,6 +167,7 @@ export default function florence({
 				childList: true,
 				subtree: true
 			});
+			schedule(observer);
 
 			let performance_end = performance.now();
 			log(
