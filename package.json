@@ -1,6 +1,6 @@
 {
 	"name": "@tealmiku/florence",
-	"version": "2026.1110.1",
+	"version": "2026.1204",
 	"main": "dist/florence.js",
 	"type": "module",
 	"scripts": {

@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1110.1';
+export const version = '2026.1204';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -83,7 +83,7 @@ export default function florence({
 		if ((split[length] == 'playback' && split[length - 3] == 'listening-report') || (split[0] == 'pro' || (split[1] == 'pro'))) {
 			head_observer.disconnect();
 			abort_loading = true;
-			return;
+			return true;
 		}
 
 		document.documentElement.classList.add('florence-supports-loading');
