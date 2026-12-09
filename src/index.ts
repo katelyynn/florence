@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.1';
+export const version = '2026.1209.2';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -160,14 +160,18 @@ export default function florence({
 					return;
 				}
 
-				// skip tooltip events
-				const is_tooltip = mutations.every(mutation => {
-					const nodes = [...mutation.addedNodes, ...mutation.removedNodes];
+				// skip tooltip or #text events
+				const ignorable = mutations.every(mutation => {
+					const nodes = [...mutation.addedNodes, ...mutation.removedNodes].filter(node => (
+						node.nodeType != Node.TEXT_NODE
+					));
 
-					return nodes.length > 0 && nodes.every(node => node.nodeType == Node.ELEMENT_NODE && (node as HTMLElement).className == 'tippy-box');
+					return nodes.length > 0 && nodes.every(node => (
+						node.nodeType == Node.ELEMENT_NODE && (node as HTMLElement).className == 'tippy-box'
+					));
 				});
 
-				if (is_tooltip) return;
+				if (ignorable) return;
 
 				log('loop', 'mutation', 'log', { mutations: mutations });
 
