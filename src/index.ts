@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.5';
+export const version = '2026.1209.6';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -42,7 +42,6 @@ interface florence {
 }
 
 const EXCLUDE_NODE_NAMES = [
-	'svg',
 	'clipPath',
 	'g',
 	'mask',
