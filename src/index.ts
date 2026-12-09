@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1204';
+export const version = '2026.1209';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -110,17 +110,22 @@ export default function florence({
 		log(`located: ${JSON.stringify(document.body.classList)}`, 'load');
 		document.body.classList.add('florence');
 
-		if (
-			document.body.querySelector('.adaptive-skin-container') &&
-			document.body.querySelector('.footer')
-		) {
-			main();
+		const skin = document.body.querySelector('.adaptive-skin-container');
+		const foot = document.body.querySelector('.footer')
 
+		log('here is the current situation', 'load', 'info', { skin, foot });
+
+		if (skin && foot) {
+			log('found adaptive skin & footer, proceeding to main', 'load');
 			pre_observer.disconnect();
+			main();
 		} else if (
 			document.body.querySelector(':scope > .container') ||
 			document.body.classList.contains('namespace--user_now')
 		) {
+			log('presumed to be a dedicated page', 'load');
+			pre_observer.disconnect();
+
 			// error 503 or other page
 			document.body.classList.add('florence-loaded');
 
@@ -129,9 +134,9 @@ export default function florence({
 			} else if (document.body.classList.contains('namespace--user_now')) {
 				on_dedicated_page?.('now');
 			}
-
-			pre_observer.disconnect();
 		}
+
+		log('no outcome from this round', 'load');
 	});
 
 	pre_observer.observe(document.documentElement, {
@@ -139,14 +144,14 @@ export default function florence({
 	});
 
 	function main() {
-		log('main thread starting', 'page', 'log', {
+		log('main thread starting', 'page', 'info', {
 			document,
 			body: document.body
 		});
 		let performance_start = performance.now();
 
 		try {
-			if (on_body_load) on_body_load();
+			on_body_load?.();
 
 			// last.fm is a single page application
 			const observer = new MutationObserver((mutations) => {
@@ -155,13 +160,11 @@ export default function florence({
 					return;
 				}
 
-				if (!mutations[0]) return;
-
 				// skip tooltip events
 				const is_tooltip = mutations.every(mutation => {
 					const nodes = [...mutation.addedNodes, ...mutation.removedNodes];
 
-					return nodes.length > 0 && nodes.every(node => node.nodeType == 1 && (node as HTMLElement).className == 'tippy-box');
+					return nodes.length > 0 && nodes.every(node => node.nodeType == Node.ELEMENT_NODE && (node as HTMLElement).className == 'tippy-box');
 				});
 
 				if (is_tooltip) return;
