@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.2';
+export const version = '2026.1209.3';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -41,6 +41,18 @@ interface florence {
 	on_dedicated_page?: (type: '503' | 'now') => void;
 }
 
+const EXCLUDE_NODE_NAMES = [
+	'svg',
+	'clipPath',
+	'g',
+	'mask',
+	'iframe',
+	'desc',
+	'defs',
+	'text',
+	'rect'
+];
+
 export default function florence({
 	page,
 	on_head_load,
@@ -65,10 +77,10 @@ export default function florence({
 		on_dedicated_page
 	});
 
-	const head_observer = new MutationObserver(() => {
+	const headObserver = new MutationObserver(() => {
 		on_head();
 
-		head_observer.disconnect();
+		headObserver.disconnect();
 	});
 
 	function on_head() {
@@ -81,7 +93,7 @@ export default function florence({
 		// and if so abort immediately to avoid issues
 		// the same is done with /pro pages to allow purchases
 		if ((split[length] == 'playback' && split[length - 3] == 'listening-report') || (split[0] == 'pro' || (split[1] == 'pro'))) {
-			head_observer.disconnect();
+			headObserver.disconnect();
 			abort_loading = true;
 			return true;
 		}
@@ -93,14 +105,14 @@ export default function florence({
 	}
 
 	if (!on_head()) {
-		head_observer.observe(document.documentElement, {
+		headObserver.observe(document.documentElement, {
 			childList: true
 		});
 	}
 
-	const pre_observer = new MutationObserver((mutations) => {
+	const preObserver = new MutationObserver((mutations) => {
 		if (abort_loading) {
-			pre_observer.disconnect();
+			preObserver.disconnect();
 			return;
 		}
 
@@ -117,14 +129,14 @@ export default function florence({
 
 		if (skin && foot) {
 			log('found adaptive skin & footer, proceeding to main', 'load');
-			pre_observer.disconnect();
+			preObserver.disconnect();
 			main();
 		} else if (
 			document.body.querySelector(':scope > .container') ||
 			document.body.classList.contains('namespace--user_now')
 		) {
 			log('presumed to be a dedicated page', 'load');
-			pre_observer.disconnect();
+			preObserver.disconnect();
 
 			// error 503 or other page
 			document.body.classList.add('florence-loaded');
@@ -139,7 +151,7 @@ export default function florence({
 		log('no outcome from this round', 'load');
 	});
 
-	pre_observer.observe(document.documentElement, {
+	preObserver.observe(document.documentElement, {
 		childList: true
 	});
 
@@ -148,7 +160,7 @@ export default function florence({
 			document,
 			body: document.body
 		});
-		let performance_start = performance.now();
+		const perfStart = performance.now();
 
 		try {
 			on_body_load?.();
@@ -163,7 +175,7 @@ export default function florence({
 				// skip tooltip or #text events
 				const ignorable = mutations.every(mutation => {
 					const nodes = [...mutation.addedNodes, ...mutation.removedNodes].filter(node => (
-						node.nodeType != Node.TEXT_NODE
+						node.nodeType != Node.TEXT_NODE && !EXCLUDE_NODE_NAMES.includes(node.nodeName)
 					));
 
 					return nodes.length > 0 && nodes.every(node => (
@@ -184,15 +196,15 @@ export default function florence({
 			});
 			schedule(observer);
 
-			let performance_end = performance.now();
+			const perfEnd = performance.now();
 			log(
-				`finished in ${(performance_end - performance_start) / 1000} seconds`,
+				`finished in ${(perfEnd - perfStart) / 1000} seconds`,
 				'load'
 			);
 		} catch (e) {
 			continue_loop = false;
 			log(`florence ran into an error`, 'load', 'error', { e });
-			if (on_error) on_error(e as Error);
+			on_error?.(e as Error);
 		}
 	}
 
@@ -216,44 +228,44 @@ export default function florence({
 		running = true;
 
 		try {
-			let performance_start = performance.now();
-			assign_page();
+			const perfStart = performance.now();
+			assignPage();
 
 			if (page.state.error) return;
 
-			if (on_mutation) on_mutation();
+			on_mutation?.();
 
-			let performance_end = performance.now();
-			log(`finished in ${(performance_end - performance_start) / 1000} seconds`, 'loop');
+			const perfEnd = performance.now();
+			log(`finished in ${(perfEnd - perfStart) / 1000} seconds`, 'loop');
 		} catch (e) {
 			log('flow error', 'loop', 'error', { e });
-			if (observer) observer.disconnect();
-			if (on_error) on_error(e as Error);
+			observer?.disconnect();
+			on_error?.(e as Error);
 		} finally {
 			running = false;
 		}
 	}
 
-	function assign_page() {
+	function assignPage() {
 		document.documentElement.classList.add('florence-supports-loading');
 		if (!page.structure.wrapper)
 			page.structure.wrapper = document.body.querySelector('.main-content') as HTMLElement;
 
 		const main_content = page.structure.wrapper!.querySelector(':scope > :last-child:not([data-florence])') as HTMLElement;
 		if (main_content) {
-			assign_page_type();
+			assignPageType();
 
-			if (on_page_change) on_page_change(main_content);
+			on_page_change?.(main_content);
 
 			main_content.setAttribute('data-florence', 'true');
 		} else {
-			assign_page_subpage();
+			assignPageSub();
 		}
 
 		document.body.classList.add('florence-loaded');
 	}
 
-	function assign_page_type() {
+	function assignPageType() {
 		page.previous = {
 			type: page.type,
 			name: page.name
@@ -275,10 +287,10 @@ export default function florence({
 			log(page.type, 'page');
 		}
 
-		assign_page_subpage();
+		assignPageSub();
 	}
 
-	function assign_page_subpage() {
+	function assignPageSub() {
 		page.subpage = page.initial!
 			.replace(page.type, '')
 			.replace('_', '')
@@ -289,7 +301,7 @@ export default function florence({
 			last_page_subpage.state = page.subpage;
 			log(`subpage of ${page.subpage}`, 'page');
 
-			if (on_subpage_change) on_subpage_change();
+			on_subpage_change?.();
 		}
 	}
 }
