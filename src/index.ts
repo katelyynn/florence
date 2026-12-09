@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.7';
+export const version = '2026.1209.8';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -178,7 +178,7 @@ export default function florence({
 						node.nodeType != Node.TEXT_NODE && !EXCLUDE_NODE_NAMES.includes(node.nodeName) && !(node instanceof Element && (node as HTMLElement).hasAttribute('data-florence-exclude'))
 					));
 
-					return nodes.length > 0 || nodes.every(node => (
+					return nodes.length == 0 || nodes.every(node => (
 						(node as HTMLElement).className == 'tippy-box'
 					));
 				});
