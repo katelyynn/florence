@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.6';
+export const version = '2026.1209.7';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -175,11 +175,11 @@ export default function florence({
 				// skip tooltip or #text events
 				const ignorable = mutations.every(mutation => {
 					const nodes = [...mutation.addedNodes, ...mutation.removedNodes].filter(node => (
-						node.nodeType != Node.TEXT_NODE && !EXCLUDE_NODE_NAMES.includes(node.nodeName) && !((node as HTMLElement).hasAttribute('data-florence-exclude'))
+						node.nodeType != Node.TEXT_NODE && !EXCLUDE_NODE_NAMES.includes(node.nodeName) && !(node instanceof Element && (node as HTMLElement).hasAttribute('data-florence-exclude'))
 					));
 
 					return nodes.length > 0 || nodes.every(node => (
-						node.nodeType == Node.ELEMENT_NODE && (node as HTMLElement).className == 'tippy-box'
+						(node as HTMLElement).className == 'tippy-box'
 					));
 				});
 
