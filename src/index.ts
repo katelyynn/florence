@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1209.8';
+export const version = '2026.1210';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -50,7 +50,10 @@ const EXCLUDE_NODE_NAMES = [
 	'defs',
 	'text',
 	'rect',
-	'#text'
+	'#text',
+	'select',
+	'option',
+	'input'
 ];
 
 export default function florence({
