@@ -6,7 +6,7 @@
 
 import { log } from './log.js';
 
-export const version = '2026.1210';
+export const version = '2026.1211';
 
 let last_page_type: { state?: string } = {};
 let last_page_subpage: { state?: string } = {};
@@ -134,6 +134,8 @@ export default function florence({
 			log('found adaptive skin & footer, proceeding to main', 'load');
 			preObserver.disconnect();
 			main();
+
+			return;
 		} else if (
 			document.body.querySelector(':scope > .container') ||
 			document.body.classList.contains('namespace--user_now')
@@ -145,17 +147,22 @@ export default function florence({
 			document.body.classList.add('florence-loaded');
 
 			if (document.body.querySelector(':scope > .container')) {
+				log('detected as 503', 'load');
 				on_dedicated_page?.('503');
 			} else if (document.body.classList.contains('namespace--user_now')) {
+				log('detected as now', 'load');
 				on_dedicated_page?.('now');
 			}
+
+			return;
 		}
 
 		log('no outcome from this round', 'load');
 	});
 
 	preObserver.observe(document.documentElement, {
-		childList: true
+		childList: true,
+		subtree: true
 	});
 
 	function main() {
